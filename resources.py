@@ -76,22 +76,21 @@ class DiningArea:
     def is_full(self):
         return self.available_spaces==0
 
-    class ServiceArea:
-        def __init__(self,capacity):
-            self.capacity=capacity
-            self.available_spaces=capacity
-            self.occupied_spaces=0
-    
-        def occupy_space(self):
-            self.available_spaces-=1
-            self.occupied_spaces+=1  
-            
-    
-        def release_space(self):
-            self.available_spaces+=1
-            self.occupied_spaces-=1  
-    
-    
-        def is_full(self):
-            return self.available_spaces==0
-    
+class ServiceArea:
+    def __init__(self,capacity):
+        self.capacity=capacity
+        self.available_spaces=capacity
+        self.occupied_spaces=0
+
+    def occupy_space(self):
+        self.available_spaces-=1
+        self.occupied_spaces+=1  
+        
+
+    def release_space(self):
+        self.available_spaces+=1
+        self.occupied_spaces-=1  
+
+
+    def is_full(self):
+        return self.available_spaces==0
