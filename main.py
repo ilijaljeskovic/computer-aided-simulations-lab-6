@@ -7,6 +7,7 @@ import entities
 import resources
 import distributions
 import sim
+import performance
 from config import Config
 
 class Config:
@@ -42,7 +43,9 @@ def main():
 
     statistics=my_sim.run()
 
-    print(my_sim.kpis)
+    results=performance.collect_kpis(statistics)
+    performance.plot_utilization(results["parking_utilization"])
+    performance.plot_utilization(results["dining_utilization"])
 
 if __name__=="__main__":
     main()

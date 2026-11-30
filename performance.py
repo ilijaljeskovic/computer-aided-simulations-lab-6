@@ -1,6 +1,8 @@
 import main
 import numpy as np
 import math 
+import matplotlib.pyplot as plt
+
 
 def collect_kpis(statistics):
         results = {}
@@ -16,13 +18,20 @@ def collect_kpis(statistics):
         times=data[:,0]
         occupancy=data[:,1]
         utilization=occupancy/main.Config.park_capacity
-        results["parking_utilization"]=list(zip(times,utilization))
+        dt = np.diff(times)
+        occupied_time = np.cumsum(occupancy[:-1] * dt)
+        cumulative_utilization = (occupied_time / (main.Config.park_capacity * times[1:]))
+        results["parking_utilization"]=list(zip(times,utilization,cumulative_utilization))
+
 
         data = np.array(statistics["dining_occupancy_history"])
         times=data[:,0]
         occupancy=data[:,1]
         utilization=occupancy/main.Config.park_capacity
-        results["dining_utilization"]=list(zip(times,utilization))
+        dt = np.diff(times)
+        occupied_time = np.cumsum(occupancy[:-1] * dt)
+        cumulative_utilization = (occupied_time / (main.Config.park_capacity * times[1:]))
+        results["dining_utilization"]=list(zip(times,utilization,cumulative_utilization))
                                   
 
         # Time-based KPIs
@@ -62,7 +71,7 @@ def collect_kpis(statistics):
         # Throughput
         results["cars_served"] = statistics["cars_served"]
 
-        results["visitors_served"] = visitor_id
+        results["visitors_served"] = statistics["visitors_served"]
 
         results["cars_per_hour"] = (
             statistics["cars_served"] / main.Config.simulation_time * 60
@@ -73,3 +82,18 @@ def collect_kpis(statistics):
         )
 
         return results
+
+def plot_utilization(data):
+
+    times, utilization, cumulative = map(np.array, zip(*data))
+    plt.step(times, utilization * 100, where="post",
+            label="Instantaneous")
+
+    plt.plot(times, cumulative * 100,
+            label="Cumulative average")
+
+    plt.xlabel("Time")
+    plt.ylabel("Utilization (%)")
+    plt.legend()
+    plt.grid()
+    plt.show()
