@@ -40,7 +40,7 @@ def main():
 
     my_sim=sim.Simulation(config)
 
-    my_sim.run()
+    statistics=my_sim.run()
 
     print(my_sim.kpis)
 

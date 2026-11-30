@@ -67,13 +67,15 @@ class Simulation:
         "table_wait_from_ready": [],
 
         # Queue measurements
-        "parking_queue_length": [],
-        "food_court_queue_length": [],
+        "parking_queue_length": [(0, 0)],
+        "food_court_queue_length": [(0, 0)],
 
-        # Resource occupancy
-        "parking_occupancy": [],
-        "dining_occupancy": [],
-        "service_occupancy": [],
+
+        # utilization
+        "parking_occupancy_history" : [(0, 0)],
+        "dining_occupancy_history":[(0,0)],
+        "service_occupancy_history": [(0, 0)],
+
 
         # Counters
         "cars_served": 0,
@@ -109,16 +111,16 @@ class Simulation:
         if not self.parking_lot.is_full():
             self.parking_lot.park()
             car.parking_time=self.current_time
-            
-            self.statistics["parking_occupancy"].append(
-            self.parking_lot.occupied_spaces)
+
+            self.statistics["parking_occupancy_history"].append((
+            self.current_time, self.parking_lot.occupied_spaces))
 
             self.schedule_event(self.current_time+self.parking_to_concourse_time, "CAR_REACHES_CONCOURSE", self.car_id)
         
         else:
             self.parking_queue.append(self.car_id)
 
-            self.statistics["parking_queue_length"].append(len(self.parking_queue))
+            self.statistics["parking_queue_length"].append((self.current_time,len(self.parking_queue)))
         
         self.car_id+=1
 
@@ -139,8 +141,8 @@ class Simulation:
         visitor.food_court_queue_enter_time=self.current_time
         self.cooking_queue.append(visitor_id)
 
-        self.statistics["food_court_queue_length"].append(
-        len(self.cooking_queue))
+        self.statistics["food_court_queue_length"].append((
+        self.current_time,len(self.cooking_queue)))
 
         self.start_cooking()
 
@@ -154,8 +156,8 @@ class Simulation:
                 self.statistics["food_court_wait_time"].append(
                 self.current_time - visitor.food_court_queue_enter_time)
 
-                self.statistics["food_court_queue_length"].append(
-                len(self.cooking_queue))
+                self.statistics["food_court_queue_length"].append((
+                self.current_time,len(self.cooking_queue)))
 
                 server.start_cooking(visitor)
 
@@ -188,8 +190,8 @@ class Simulation:
 
             self.service_area.occupy_space()
 
-            self.statistics["service_occupancy"].append(
-            self.service_area.occupied_spaces)
+            self.statistics["service_occupancy_history"].append((self.current_time,
+            self.service_area.occupied_spaces))
 
             self.start_eating(visitor)
 
@@ -208,11 +210,11 @@ class Simulation:
             self.statistics["table_wait_from_ready"].append(
             self.current_time - visitor.food_ready_time)
 
-            self.statistics["service_occupancy"].append(
-            self.service_area.occupied_spaces)
+            self.statistics["service_occupancy_history"].append((self.current_time,
+            self.service_area.occupied_spaces))
 
-            self.statistics["dining_occupancy"].append(
-            self.dining_area.occupied_spaces)
+            self.statistics["dining_occupancy_history"].append((
+            self.current_time,self.dining_area.occupied_spaces))
 
             self.schedule_event(self.current_time+visitor.eating_time, "EATING_COMPLETE", visitor.visitor_id)
 
@@ -225,8 +227,8 @@ class Simulation:
         visitor=self.visitors[visitor_id]
 
         self.dining_area.release_space(visitor, self.current_time)
-        self.statistics["dining_occupancy"].append(
-        self.dining_area.occupied_spaces)
+        self.statistics["dining_occupancy_history"].append((
+        self.current_time,self.dining_area.occupied_spaces))
         #passenger is ready to leave, check wheter their whole group is
         self.check_car_departure(visitor)
         self.seat_waiting_customer()
@@ -263,14 +265,15 @@ class Simulation:
 
         self.parking_lot.release_space()
         
-        self.statistics["parking_occupancy"].append(
-        self.parking_lot.occupied_spaces)
+        self.statistics["parking_occupancy_history"].append((
+        self.current_time, self.parking_lot.occupied_spaces))
+        
 
         if self.parking_queue:
             next_car_id=self.parking_queue.pop(0)
 
-            self.statistics["parking_queue_length"].append(
-            len(self.parking_queue))
+            self.statistics["parking_queue_length"].append((
+            self.current_time, len(self.parking_queue)))
 
             next_car=self.cars[next_car_id]
             self.parking_lot.park()
@@ -309,56 +312,6 @@ class Simulation:
             
             elif event.event_type == "CAR_DEPARTURE":
                 self.handle_car_departure(event.data)
-        self.kpis=self.collect_kpis()
+        return self.statistics
 
-    def collect_kpis(self):
-        results = {}
-
-        # Time-based KPIs
-        time_kpis = [
-            "parking_wait_time",
-            "parking_duration",
-            "total_time_in_system",
-            "food_court_wait_time",
-            "table_wait_from_order",
-            "table_wait_from_ready"
-        ]
-
-        for kpi in time_kpis:
-            values = self.statistics[kpi]
-
-            if values:
-                results[kpi] = {
-                    "mean": np.mean(values),
-                    "median": np.median(values),
-                    "p95": np.percentile(values, 95)
-                }
-
-        # Queue KPIs
-        queue_kpis = [
-            "parking_queue_length",
-            "food_court_queue_length",
-        ]
-
-        for kpi in queue_kpis:
-            values = self.statistics[kpi]
-
-            if values:
-                results[kpi] = {
-                    "maximum": max(values)
-                }
-
-        # Throughput
-        results["cars_served"] = self.statistics["cars_served"]
-
-        results["visitors_served"] = self.visitor_id
-
-        results["cars_per_hour"] = (
-            self.statistics["cars_served"] / self.simulation_time * 60
-        )
-
-        results["visitors_per_hour"] = (
-            self.statistics["visitors_served"] / self.simulation_time * 60
-        )
-
-        return results
+    
