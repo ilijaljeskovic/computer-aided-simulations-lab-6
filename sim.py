@@ -31,12 +31,18 @@ class Simulation:
 
         self.simulation_time=config.simulation_time
         self.parking_to_concourse_time=config.parking_to_concourse_time
+        self.concourse_to_supermarket_time=config.concourse_to_supermarket_time
+        self.concourse_to_specialized_time=config.concourse_to_specialized_time
         self.concourse_to_food_time=config.concourse_to_food_time
         self.mean_cooking_time=config.mean_cooking_time
         self.mean_eat_time=config.mean_eat_time
         self.sigma_cooking_time=config.sigma_cooking_time
         self.sigma_eat_time=config.sigma_eat_time
         self.mean_interarrival=config.mean_interarrival
+        self.mean_supermarket_time=config.mean_supermarket_time
+        self.mean_specialized_time=config.mean_specialized_time
+        self.sigma_supermarket_time=config.sigma_supermarket_time
+        self.sigma_specialized_time=config.sigma_specialized_time
 
         self.car_id=0
         self.visitor_id=0
@@ -69,6 +75,8 @@ class Simulation:
         # Queue measurements
         "parking_queue_length": [(0, 0)],
         "food_court_queue_length": [(0, 0)],
+        "table_queue_length": [(0, 0)],
+        "service_queue_length": [(0, 0)],
 
 
         # utilization
@@ -102,7 +110,18 @@ class Simulation:
         self.cars[self.car_id]=car
 
         #generate next arrival
-        next_arrival = self.current_time+distributions.generate_interarrival_time(self.mean_interarrival)
+        if 180 <= self.current_time < 240:       # Hours 3–4: peak
+            mean_interarrival = self.mean_interarrival * 0.3
+
+        elif 240 <= self.current_time < 360:     # Hours 4–6: intermediate
+            mean_interarrival = self.mean_interarrival * 0.6
+
+        else:                                    # Hours 0–3 and 6–8: normal
+            mean_interarrival = self.mean_interarrival
+
+        next_arrival = self.current_time + distributions.generate_interarrival_time(
+            mean_interarrival)
+        
         if next_arrival<=self.simulation_time:
             self.schedule_event(next_arrival, "CAR_ARRIVAL")
 
@@ -126,14 +145,52 @@ class Simulation:
 
 
     #VISITOR MOVEMENT
+    
     def handle_concourse_arrival(self, car_id):
-        car=self.cars[car_id]
+        car = self.cars[car_id]
 
         for visitor in car.passengers:
-            if random.random()<0.7: #temporary until other places logic written
-                self.schedule_event(self.current_time+self.concourse_to_food_time, "FOOD_COURT_ARRIVAL", visitor.visitor_id)
+
+            choice = random.random()
+
+            if choice < 0.25:
+                # Food court
+                self.schedule_event(
+                    self.current_time + self.concourse_to_food_time,
+                    "FOOD_COURT_ARRIVAL",
+                    visitor.visitor_id
+                )
+
+            elif choice < 0.75:
+                # Supermarket
+                visit_time = (
+                    2 * self.concourse_to_supermarket_time
+                    + distributions.generate_shopping_time(
+                        self.mean_supermarket_time, self.sigma_supermarket_time
+                    )
+                )
+
+                self.schedule_event(
+                    self.current_time + visit_time,
+                    "STORE_VISIT_COMPLETE",
+                    visitor.visitor_id
+                )
+
             else:
-                self.check_car_departure(visitor)
+                # Specialized stores
+                visit_time = (
+                    2 * self.concourse_to_specialized_time
+                    + distributions.generate_shopping_time(
+                        self.mean_specialized_time, self.sigma_specialized_time
+                    )
+                )
+
+                self.schedule_event(
+                    self.current_time + visit_time,
+                    "STORE_VISIT_COMPLETE",
+                    visitor.visitor_id
+                )
+
 
     #FOOD PREP
     def handle_food_court_arrival(self, visitor_id):
@@ -178,12 +235,20 @@ class Simulation:
 
         visitor.food_ready_time = self.current_time
         self.service_queue.append(server_id)
+        
+        self.statistics["service_queue_length"].append(
+        (self.current_time, len(self.service_queue))
+)
         self.move_to_service_area()
 
     def move_to_service_area(self):
 
-        while self.service_queue and not self.dining_area.is_full():
+        while self.service_queue and not self.service_area.is_full():
             server_id = self.service_queue.pop(0)
+
+            self.statistics["service_queue_length"].append(
+            (self.current_time, len(self.service_queue)))
+
             server = self.servers[server_id]
 
             visitor = server.release_visitor()
@@ -222,6 +287,8 @@ class Simulation:
             self.move_to_service_area()
         else:
             self.table_queue.append(visitor)
+            self.statistics["table_queue_length"].append(
+            (self.current_time, len(self.table_queue)))
 
     def handle_eating_complete(self, visitor_id):
         visitor=self.visitors[visitor_id]
@@ -229,15 +296,33 @@ class Simulation:
         self.dining_area.release_space(visitor, self.current_time)
         self.statistics["dining_occupancy_history"].append((
         self.current_time,self.dining_area.occupied_spaces))
-        #passenger is ready to leave, check wheter their whole group is
-        self.check_car_departure(visitor)
+        #passenger is ready to leave, walks to the parking
+        self.schedule_event(
+        self.current_time + self.concourse_to_food_time
+        + self.parking_to_concourse_time,
+        "VISITOR_READY_TO_LEAVE",
+        visitor.visitor_id)
+
         self.seat_waiting_customer()
 
     def seat_waiting_customer(self):
         while self.table_queue and not self.dining_area.is_full():
 
             visitor=self.table_queue.pop(0)
+
+            self.statistics["table_queue_length"].append(
+            (self.current_time, len(self.table_queue)))
+
+            self.service_area.release_space()
+
+            self.statistics["service_occupancy_history"].append(
+            (self.current_time, self.service_area.occupied_spaces))
+
             self.dining_area.seat(visitor,self.current_time)
+
+            self.statistics["dining_occupancy_history"].append(
+            (self.current_time, self.dining_area.occupied_spaces))
+
             eating_time=visitor.eating_time
 
             self.schedule_event( self.current_time + eating_time,"EATING_COMPLETE",visitor.visitor_id)
@@ -245,6 +330,13 @@ class Simulation:
         # a server is unblocked because of a freed up service space
         self.move_to_service_area()
 
+
+    def handle_store_visit_complete(self,visitor_id):
+        self.schedule_event(
+        self.current_time + self.parking_to_concourse_time,
+        "VISITOR_READY_TO_LEAVE",
+        visitor_id)
+    
     def check_car_departure(self, visitor):
         visitor.ready_to_leave = True
         car=self.cars[visitor.car_id]
@@ -300,6 +392,9 @@ class Simulation:
             
             elif event.event_type=="CAR_REACHES_CONCOURSE":
                 self.handle_concourse_arrival(event.data)
+
+            elif event.event_type== "STORE_VISIT_COMPLETE":
+                self.handle_store_visit_complete(event.data)
             
             elif event.event_type == "FOOD_COURT_ARRIVAL":
                 self.handle_food_court_arrival(event.data)
@@ -309,6 +404,9 @@ class Simulation:
 
             elif event.event_type == "EATING_COMPLETE":
                 self.handle_eating_complete(event.data)
+
+            elif event.event_type == "VISITOR_READY_TO_LEAVE":
+                self.check_car_departure(self.visitors[event.data])
             
             elif event.event_type == "CAR_DEPARTURE":
                 self.handle_car_departure(event.data)

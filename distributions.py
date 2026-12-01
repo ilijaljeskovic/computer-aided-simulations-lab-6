@@ -25,3 +25,15 @@ def generate_cooking_and_eating_time(mu_cook, sigma_cook, mu_eat, sigma_eat):
 
 def generate_interarrival_time(mu):
     return random.expovariate(1/mu)
+
+def generate_shopping_time(mu, sigma):
+    u1=random.random()
+    u2=random.random()
+
+    z=math.sqrt(-2 * math.log(u1))*math.cos(2*math.pi*u2)
+    sigma_normal = math.sqrt(math.log(1 + (sigma / mu)**2))
+    mu_normal = math.log(mu) - sigma_normal**2 / 2
+
+    x = math.exp(mu_normal + sigma_normal * z)
+    return x
+
