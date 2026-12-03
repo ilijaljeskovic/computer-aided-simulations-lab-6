@@ -1,0 +1,40 @@
+baseline       baseline
+demand         3.5
+demand         2.5
+demand         2.0
+demand         1.5
+parking        30
+parking        50
+parking        80
+kitchen_tables 5 servers, 10 tables
+kitchen_tables 5 servers, 20 tables
+kitchen_tables 5 servers, 30 tables
+kitchen_tables 10 servers, 10 tables
+kitchen_tables 10 servers, 20 tables
+kitchen_tables 10 servers, 30 tables
+service_area   1
+service_area   10
+service_area   30
+eating_time    20
+eating_time    30
+eating_time    40
+markov         model as built
+markov         exponential times
+markov         constant arrival rate
+markov         both
+screening      baseline
+screening      mean_interarrival:low
+screening      mean_interarrival:high
+screening      num_servers:low
+screening      num_servers:high
+screening      park_capacity:low
+screening      park_capacity:high
+screening      dining_capacity:low
+screening      dining_capacity:high
+screening      service_capacity:low
+screening      service_capacity:high
+screening      mean_cooking_time:low
+screening      mean_cooking_time:high
+screening      mean_eat_time:low
+screening      mean_eat_time:high
+done: 39 scenarios, 200 replications each

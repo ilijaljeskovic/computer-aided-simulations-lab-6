@@ -1,0 +1,40 @@
+experiment,scenario,x,parameters_changed
+baseline,baseline,0,(none)
+demand,3.5,3.5,{'mean_interarrival': 3.5}
+demand,2.5,2.5,{'mean_interarrival': 2.5}
+demand,2.0,2.0,{'mean_interarrival': 2.0}
+demand,1.5,1.5,{'mean_interarrival': 1.5}
+parking,30,30,{'park_capacity': 30}
+parking,50,50,{'park_capacity': 50}
+parking,80,80,{'park_capacity': 80}
+kitchen_tables,"5 servers, 10 tables",510,"{'num_servers': 5, 'dining_capacity': 10}"
+kitchen_tables,"5 servers, 20 tables",520,"{'num_servers': 5, 'dining_capacity': 20}"
+kitchen_tables,"5 servers, 30 tables",530,"{'num_servers': 5, 'dining_capacity': 30}"
+kitchen_tables,"10 servers, 10 tables",1010,"{'num_servers': 10, 'dining_capacity': 10}"
+kitchen_tables,"10 servers, 20 tables",1020,"{'num_servers': 10, 'dining_capacity': 20}"
+kitchen_tables,"10 servers, 30 tables",1030,"{'num_servers': 10, 'dining_capacity': 30}"
+service_area,1,1,"{'service_capacity': 1, 'num_servers': 10, 'dining_capacity': 15}"
+service_area,10,10,"{'service_capacity': 10, 'num_servers': 10, 'dining_capacity': 15}"
+service_area,30,30,"{'service_capacity': 30, 'num_servers': 10, 'dining_capacity': 15}"
+eating_time,20,20,"{'mean_eat_time': 20, 'num_servers': 10, 'dining_capacity': 20, 'sigma_eat_time': 4.0}"
+eating_time,30,30,"{'mean_eat_time': 30, 'num_servers': 10, 'dining_capacity': 20, 'sigma_eat_time': 6.0}"
+eating_time,40,40,"{'mean_eat_time': 40, 'num_servers': 10, 'dining_capacity': 20, 'sigma_eat_time': 8.0}"
+markov,model as built,0,(none)
+markov,exponential times,1,{'time_distribution': 'exponential'}
+markov,constant arrival rate,2,"{'arrival_profile': ((0, 0.6857142857142857),)}"
+markov,both,3,"{'time_distribution': 'exponential', 'arrival_profile': ((0, 0.6857142857142857),)}"
+screening,baseline,0,(none)
+screening,mean_interarrival:low,1,{'mean_interarrival': 2.0}
+screening,mean_interarrival:high,1,{'mean_interarrival': 3.0}
+screening,num_servers:low,2,{'num_servers': 4}
+screening,num_servers:high,2,{'num_servers': 6}
+screening,park_capacity:low,3,{'park_capacity': 40}
+screening,park_capacity:high,3,{'park_capacity': 60}
+screening,dining_capacity:low,4,{'dining_capacity': 24}
+screening,dining_capacity:high,4,{'dining_capacity': 36}
+screening,service_capacity:low,5,{'service_capacity': 8}
+screening,service_capacity:high,5,{'service_capacity': 12}
+screening,mean_cooking_time:low,6,"{'mean_cooking_time': 8, 'sigma_cooking_time': 1.6}"
+screening,mean_cooking_time:high,6,"{'mean_cooking_time': 12, 'sigma_cooking_time': 2.4}"
+screening,mean_eat_time:low,7,"{'mean_eat_time': 16, 'sigma_eat_time': 3.2}"
+screening,mean_eat_time:high,7,"{'mean_eat_time': 24, 'sigma_eat_time': 4.8}"

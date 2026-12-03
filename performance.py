@@ -3,9 +3,7 @@ import matplotlib.pyplot as plt
 import scipy.stats
 
 
-# --------------------------------------------------
-# HELPERS
-# --------------------------------------------------
+# HELPERS 
 
 def complete_history(history, simulation_time):
     """
@@ -24,7 +22,18 @@ def complete_history(history, simulation_time):
     if history[-1][0] < simulation_time:
         history.append((simulation_time, history[-1][1]))
 
-    return np.array(history, dtype=float)
+    # keep the last value recorded at each instant; ignore events after closing time
+    last = {}
+    for t, value in history:
+        if t <= simulation_time:
+            last[t] = value
+
+    # In a drained run the last event is after closing, so the step function must be closed
+    # explicitly: the value in force at closing time holds until simulation_time.
+    if simulation_time not in last:
+        last[simulation_time] = list(last.values())[-1]
+
+    return np.array(list(last.items()), dtype=float)
 
 
 def time_weighted_average(history, simulation_time):
@@ -83,9 +92,7 @@ def calculate_queue_kpis(history, simulation_time):
     }
 
 
-# --------------------------------------------------
 # KPI COLLECTION
-# --------------------------------------------------
 
 def collect_kpis(statistics, config):
 
@@ -107,6 +114,19 @@ def collect_kpis(statistics, config):
         "service": (
             "service_occupancy_history",
             config.service_capacity
+        ),
+        # kitchen servers: cooking / holding a finished meal (blocked) / either
+        "servers_busy": (
+            "server_busy_history",
+            config.num_servers
+        ),
+        "servers_blocked": (
+            "server_blocked_history",
+            config.num_servers
+        ),
+        "servers_occupied": (
+            "server_occupied_history",
+            config.num_servers
         )
     }
 
@@ -175,20 +195,28 @@ def collect_kpis(statistics, config):
 
     if simulation_time > 0:
 
+        # rates count only departures up to closing time
         results["cars_per_hour"] = (
-            statistics["cars_served"] / simulation_time * 60
+            statistics["cars_served_by_close"] / simulation_time * 60
         )
 
         results["visitors_per_hour"] = (
-            statistics["visitors_served"] / simulation_time * 60
+            statistics["visitors_served_by_close"] / simulation_time * 60
         )
+
+    # share of cars / visitors that had to wait at all
+    results["wait_probability"] = {
+        name: float(np.mean(np.asarray(statistics[key]) > 1e-9))
+        for name, key in (("parking", "parking_wait_time"),
+                          ("cook", "food_court_wait_time"),
+                          ("table", "table_wait_from_ready"))
+        if statistics[key]
+    }
 
     return results
 
 
-# --------------------------------------------------
 # PLOTS FOR A SINGLE SIMULATION
-# --------------------------------------------------
 
 def plot_utilization(statistics, config):
 
@@ -317,9 +345,8 @@ def plot_run(statistics, config):
     plot_time_distributions(statistics)
 
 
-# --------------------------------------------------
 # CONFIDENCE INTERVALS ACROSS REPLICATIONS
-# --------------------------------------------------
+
 
 def flatten_kpis(results):
     """Convert nested KPI results into a flat dictionary."""
@@ -340,6 +367,9 @@ def flatten_kpis(results):
 
         for metric, value in values.items():
             flat[f"{category}.{metric}"] = value
+
+    for name, value in results["wait_probability"].items():
+        flat[f"p_wait.{name}"] = value
 
     flat["cars_per_hour"] = results["cars_per_hour"]
     flat["visitors_per_hour"] = results["visitors_per_hour"]
@@ -408,9 +438,7 @@ def summarize_replications(replication_results):
     return summary
 
 
-# --------------------------------------------------
 # SCENARIO COMPARISON
-# --------------------------------------------------
 
 def plot_scenario_comparison(scenarios, metric):
 

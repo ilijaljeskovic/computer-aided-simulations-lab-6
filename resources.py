@@ -1,6 +1,5 @@
-import random
+
 import numpy as np
-import math
 
 class Parking_lot:
     def __init__(self,capacity):

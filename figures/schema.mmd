@@ -1,0 +1,18 @@
+flowchart TB
+  A([Car arrivals<br/>non-homogeneous Poisson<br/>1-5 passengers]) --> P{{Parking lot<br/>capacity 50}}
+  P -- lot full --> Q[/Parking queue FIFO/]
+  Q --> P
+  P -- 3 min walk --> C((Concourse))
+  C -- 50% --> SM[Supermarket<br/>mean 20 min]
+  C -- 25% --> SP[Specialty shops<br/>mean 30 min]
+  C -- 25% --> FQ[/Cooking queue FIFO/]
+  FQ --> K{{Kitchen<br/>5 servers<br/>cook 10 min}}
+  K -- meal ready --> SA{{Service area<br/>capacity 10}}
+  SA --> D{{Dining area<br/>30 tables<br/>eat 20 min}}
+  D -. all tables taken:<br/>visitors stay in service area .-> SA
+  SA -. service area full:<br/>servers stay BLOCKED .-> K
+  SM --> W[Walk back]
+  SP --> W
+  D --> W
+  W --> G[Car leaves when ALL<br/>its passengers are back]
+  G -- frees a space --> P

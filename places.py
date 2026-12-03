@@ -6,4 +6,4 @@ class Location:
         self.visitors+=1
 
     def remove_visitor(self):
-        self.visitor-=1
+        self.visitors-=1
